@@ -1149,7 +1149,7 @@ function importClientsCSV(input){
 checkTodayBirthdays();
 
 /* ── SAVE & LOAD — JSONBin ── */
-const JSONBIN_KEY='$2a$10$89x/oER0tRftvMGvuGD2c.wFPqQblyYzEmMXwKPl7v09Bs1pZRJsO';
+const JSONBIN_KEY='$2a$10$Ru85nkbLwmZnRap1J5vlDeoCKxc2JaJ9XAzULqWMajCKdy7yaCjSC';
 const JSONBIN_URL='https://api.jsonbin.io/v3/b';
 const STORAGE_KEY='taxflow_crm_data';
 let saveTimer=null;
@@ -1178,27 +1178,44 @@ async function saveData(){
   const data={clients,contacts,prepPayments,templates:TEMPLATES,nextId,PREPS};
   // always save locally first
   try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(data)); }catch(e){}
-  // then save to JSONBin
+  // save to JSONBin
   try{
-    const headers={'Content-Type':'application/json','X-Master-Key':JSONBIN_KEY,'X-Bin-Name':'TaxFlow CRM'};
+    const headers={
+      'Content-Type':'application/json',
+      'X-Master-Key':JSONBIN_KEY,
+      'X-Bin-Private':'false'
+    };
     let resp;
     if(binId){
-      resp=await fetch(JSONBIN_URL+'/'+binId,{method:'PUT',headers,body:JSON.stringify(data)});
+      resp=await fetch('https://api.jsonbin.io/v3/b/'+binId,{
+        method:'PUT',
+        headers:headers,
+        body:JSON.stringify(data)
+      });
     } else {
-      resp=await fetch(JSONBIN_URL,{method:'POST',headers,body:JSON.stringify(data)});
-      const result=await resp.json();
-      binId=result.metadata.id;
-      localStorage.setItem('taxflow_bin_id',binId);
+      headers['X-Bin-Name']='TaxFlow CRM';
+      resp=await fetch('https://api.jsonbin.io/v3/b',{
+        method:'POST',
+        headers:headers,
+        body:JSON.stringify(data)
+      });
+      if(resp.ok){
+        const result=await resp.json();
+        binId=result.metadata.id;
+        localStorage.setItem('taxflow_bin_id',binId);
+      }
     }
-    if(resp.ok){
+    if(resp&&resp.ok){
       showSyncStatus('&#10003; Saved — synced across all devices','var(--green)');
     } else {
-      throw new Error('Status '+resp.status);
+      const err=await resp.text();
+      throw new Error(resp.status+': '+err);
     }
   }catch(e){
-    showSyncStatus('&#10003; Saved locally','var(--amber)');
+    showSyncStatus('&#10003; Saved locally only — '+e.message,'var(--amber)');
+    console.error('JSONBin save error:',e);
   }
-  setTimeout(()=>{const el=document.getElementById('sync-status');if(el)el.style.opacity='0';},3000);
+  setTimeout(()=>{const el=document.getElementById('sync-status');if(el)el.style.opacity='0';},4000);
 }
 
 async function loadData(){
@@ -1245,7 +1262,7 @@ function testConnection(){
   if(id){
     alert('✓ Connected to JSONBin!\nBin ID: '+id+'\n'+count+' client'+(count!==1?'s':'')+' saved.\n\nYour data syncs across all devices automatically.');
   } else {
-    alert('Not yet synced to cloud. Add a client and it will sync automatically.');
+    alert('Not yet synced to cloud.\nAdd a client — if it says "Saved locally only" there is still a key issue.\nIf it says "Saved — synced across all devices" you are fully connected.');
   }
 }
 
