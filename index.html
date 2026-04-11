@@ -1152,8 +1152,10 @@ checkTodayBirthdays();
 const JSONBIN_KEY='$2a$10$Ru85nkbLwmZnRap1J5vlDeoCKxc2JaJ9XAzULqWMajCKdy7yaCjSC';
 const JSONBIN_URL='https://api.jsonbin.io/v3/b';
 const STORAGE_KEY='taxflow_crm_data';
+const HARDCODED_BIN_ID='69d99b47aaba882197e7483e';
 let saveTimer=null;
-let binId=localStorage.getItem('taxflow_bin_id')||null;
+let binId=HARDCODED_BIN_ID;
+localStorage.setItem('taxflow_bin_id',HARDCODED_BIN_ID);
 
 function showSyncStatus(msg,color){
   let el=document.getElementById('sync-status');
